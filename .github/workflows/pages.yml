@@ -1,0 +1,70 @@
+name: GitHub Pages
+
+# 部署站点：
+#   /            -> landing/  落地页
+#   /mocom/web/  -> web/      网页版工具
+#
+# 首次使用需在仓库 Settings -> Pages -> Build and deployment 中把 Source 设为
+# "GitHub Actions"（也可以直接运行本地脚本 ./@public 完成这一步）。
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '22'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: 构建落地页
+        working-directory: landing
+        run: |
+          npm ci
+          npm run build
+
+      - name: 构建网页版
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      - name: 组装站点
+        run: |
+          mkdir -p _site/web
+          cp -R landing/dist/. _site/
+          cp -R web/dist/. _site/web/
+          # 禁用 Jekyll，保留以 _ 开头的静态资源目录
+          touch _site/.nojekyll
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

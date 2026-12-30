@@ -1,0 +1,189 @@
+name: Release
+
+# 推送 v* 标签（或手动触发）时，在 GitHub 上多平台构建客户端并创建 Release。
+# 资产文件名需与 landing/src/config.js 中 clientDownloads 的 file 字段一致。
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag，例如 v0.1.0'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  # 与 app/go.mod 中 github.com/wailsapp/wails/v3 的版本保持一致
+  WAILS3_VERSION: v3.0.0-alpha2.117
+  NODE_VERSION: '22'
+
+jobs:
+  windows:
+    name: Windows (amd64 + arm64)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: app/go.mod
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install wails3 CLI
+        run: |
+          go install github.com/wailsapp/wails/v3/cmd/wails3@${WAILS3_VERSION}
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Build Windows executables
+        working-directory: app
+        run: ./@build windows:amd64 windows:arm64
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: |
+            app/bin/dist/mocom-windows-amd64.exe
+            app/bin/dist/mocom-windows-arm64.exe
+          if-no-files-found: error
+
+  macos:
+    name: macOS (arm64)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: app/go.mod
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install wails3 CLI
+        run: |
+          go install github.com/wailsapp/wails/v3/cmd/wails3@${WAILS3_VERSION}
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Build macOS .app
+        working-directory: app
+        run: ./@build darwin
+
+      - name: Zip .app bundle (ditto keeps bundle structure and symlinks)
+        working-directory: app/bin/dist
+        run: |
+          ditto -c -k --norsrc --keepParent mocom-darwin.app mocom-darwin-arm64.zip
+          rm -rf mocom-darwin.app
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: app/bin/dist/mocom-darwin-arm64.zip
+          if-no-files-found: error
+
+  android:
+    name: Android (arm64-v8a + x86_64)
+    runs-on: ubuntu-latest
+    env:
+      # 固定使用 GitHub runner 预装的 Android SDK / NDK，避免自动挑选到最新 NDK 造成差异
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/27.3.13750724
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: app/go.mod
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install wails3 CLI
+        # wails3 CLI 依赖 cgo + GTK4/WebKitGTK 头文件，而本任务只构建 Android
+        # （Go 侧用 NDK 交叉编译），因此禁用 cgo 安装 CLI 自身，避免额外依赖。
+        run: |
+          CGO_ENABLED=0 go install github.com/wailsapp/wails/v3/cmd/wails3@${WAILS3_VERSION}
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Build Android APKs
+        working-directory: app
+        run: ./@build android:arm64 android:x86_64
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android
+          path: |
+            app/bin/dist/mocom-android-arm64-v8a.apk
+            app/bin/dist/mocom-android-x86_64.apk
+          if-no-files-found: error
+
+  ios:
+    name: iOS (device, ad-hoc)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: app/go.mod
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install wails3 CLI
+        run: |
+          go install github.com/wailsapp/wails/v3/cmd/wails3@${WAILS3_VERSION}
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Build iOS .ipa (ad-hoc signed)
+        working-directory: app
+        run: ./@build ios:device
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ios
+          path: app/bin/dist/mocom-ios-device.ipa
+          if-no-files-found: error
+
+  publish:
+    name: Publish Release
+    needs: [windows, macos, android, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: List assets
+        run: ls -lh dist
+
+      - name: Create or update Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" \
+              --title "mocom $TAG" --generate-notes
+          fi

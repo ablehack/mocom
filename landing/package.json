@@ -1,0 +1,19 @@
+{
+  "name": "mocom-landing",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "mocom 软件宣传页（Vue 3 + Vite）",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "vue": "^3.5.43"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.10",
+    "vite": "^8.3.4"
+  }
+}

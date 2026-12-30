@@ -1,0 +1,848 @@
+/* ============================================
+   mocom Web - Design System (CSS Variables)
+   ============================================ */
+
+:root {
+  /* 颜色 - 品牌 */
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+  --color-primary-active: #1e40af;
+  --color-primary-soft: rgba(37, 99, 235, 0.1);
+  --color-primary-border: rgba(37, 99, 235, 0.25);
+
+  /* 颜色 - 语义 */
+  --color-success: #059669;
+  --color-success-hover: #047857;
+  --color-success-soft: rgba(5, 150, 105, 0.1);
+  --color-warning: #d97706;
+  --color-warning-hover: #b45309;
+  --color-warning-soft: rgba(217, 119, 6, 0.1);
+  --color-danger: #dc2626;
+  --color-danger-hover: #b91c1c;
+  --color-danger-soft: rgba(220, 38, 38, 0.1);
+  --color-info: #0284c7;
+  --color-info-hover: #0369a1;
+  --color-info-soft: rgba(2, 132, 199, 0.1);
+
+  /* 颜色 - 文字 */
+  --color-text: #1f2937;
+  --color-text-2: #4b5563;
+  --color-text-3: #9ca3af;
+  --color-text-inverse: #ffffff;
+
+  /* 颜色 - 背景 */
+  --color-bg-body: #f3f4f6;
+  --color-bg-card: #ffffff;
+  --color-bg-input: #f9fafb;
+  --color-bg-hover: #f3f4f6;
+  --color-bg-active: #e5e7eb;
+  --color-bg-overlay: rgba(0, 0, 0, 0.45);
+
+  /* 颜色 - 边框/分割线 */
+  --color-border: #e5e7eb;
+  --color-border-strong: #d1d5db;
+
+  /* 圆角 */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-full: 9999px;
+
+  /* 阴影 */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.12);
+  --shadow-modal: 0 20px 60px rgba(0, 0, 0, 0.3);
+
+  /* 字体 */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial,
+    sans-serif;
+  --font-mono: 'Menlo', 'Monaco', 'Consolas', 'Courier New', monospace;
+
+  /* 字号 */
+  --font-xs: 11px;
+  --font-sm: 12px;
+  --font-md: 13px;
+  --font-base: 14px;
+  --font-lg: 16px;
+  --font-xl: 18px;
+  --font-2xl: 24px;
+
+  /* 间距 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+
+  /* 过渡 */
+  --transition-fast: 0.15s ease;
+  --transition-base: 0.2s ease;
+  --transition-slow: 0.3s ease;
+}
+
+/* 暗色主题 */
+[data-theme="dark"] {
+  --color-primary: #3b82f6;
+  --color-primary-hover: #60a5fa;
+  --color-primary-active: #2563eb;
+  --color-primary-soft: rgba(59, 130, 246, 0.18);
+  --color-primary-border: rgba(59, 130, 246, 0.35);
+
+  --color-success: #10b981;
+  --color-success-hover: #34d399;
+  --color-success-soft: rgba(16, 185, 129, 0.15);
+  --color-warning: #f59e0b;
+  --color-warning-hover: #fbbf24;
+  --color-warning-soft: rgba(245, 158, 11, 0.15);
+  --color-danger: #ef4444;
+  --color-danger-hover: #f87171;
+  --color-danger-soft: rgba(239, 68, 68, 0.15);
+  --color-info: #0ea5e9;
+  --color-info-hover: #38bdf8;
+  --color-info-soft: rgba(14, 165, 233, 0.15);
+
+  --color-text: #e5e7eb;
+  --color-text-2: #9ca3af;
+  --color-text-3: #6b7280;
+  --color-text-inverse: #111827;
+
+  --color-bg-body: #0f172a;
+  --color-bg-card: #1e293b;
+  --color-bg-input: #0f172a;
+  --color-bg-hover: #334155;
+  --color-bg-active: #475569;
+  --color-bg-overlay: rgba(0, 0, 0, 0.65);
+
+  --color-border: #334155;
+  --color-border-strong: #475569;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.5);
+  --shadow-modal: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+
+/* ============================================
+   Reset & Base
+   ============================================ */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--font-base);
+  color: var(--color-text);
+  background: var(--color-bg-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ============================================
+   滚动条样式（全局）
+   ============================================ */
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(156, 163, 175, 0.4);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(156, 163, 175, 0.6);
+}
+
+::-webkit-scrollbar-thumb:active {
+  background: rgba(156, 163, 175, 0.8);
+}
+
+[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: rgba(107, 114, 128, 0.5);
+}
+
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(107, 114, 128, 0.7);
+}
+
+/* ============================================
+   基础组件样式 - Button
+   ============================================ */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 14px;
+  font-size: var(--font-md);
+  font-weight: 500;
+  line-height: 1.5;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-card);
+  color: var(--color-text);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  user-select: none;
+  white-space: nowrap;
+  font-family: inherit;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.btn:active:not(:disabled) {
+  background: var(--color-primary-soft);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* 尺寸 */
+.btn--tiny {
+  padding: 2px 10px;
+  font-size: var(--font-xs);
+  height: 24px;
+}
+
+.btn--small {
+  padding: 4px 12px;
+  font-size: var(--font-sm);
+  height: 28px;
+}
+
+.btn--block {
+  width: 100%;
+}
+
+/* 变体 - 主按钮 */
+.btn--primary {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+  color: #fff;
+}
+
+.btn--primary:active:not(:disabled) {
+  background: var(--color-primary-active);
+  border-color: var(--color-primary-active);
+}
+
+/* 变体 - 危险 */
+.btn--danger {
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+  color: #fff;
+}
+
+.btn--danger:hover:not(:disabled) {
+  background: var(--color-danger-hover);
+  border-color: var(--color-danger-hover);
+  color: #fff;
+}
+
+/* 变体 - 幽灵/文字按钮 */
+.btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--color-text-2);
+}
+
+.btn--ghost:hover:not(:disabled) {
+  background: var(--color-bg-hover);
+  color: var(--color-primary);
+}
+
+.btn--quaternary {
+  background: transparent;
+  border-color: transparent;
+  color: var(--color-text-2);
+}
+
+.btn--quaternary:hover:not(:disabled) {
+  background: var(--color-bg-hover);
+  color: var(--color-text);
+}
+
+.btn--text {
+  background: transparent;
+  border-color: transparent;
+  color: var(--color-text-2);
+  padding: 4px 8px;
+}
+
+.btn--text:hover:not(:disabled) {
+  color: var(--color-primary);
+  background: transparent;
+}
+
+/* 圆形图标按钮 */
+.btn--circle {
+  padding: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+}
+
+.btn--circle.btn--small {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+}
+
+.btn--circle.btn--tiny {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+}
+
+/* 按钮组 */
+.btn-group {
+  display: inline-flex;
+}
+
+.btn-group .btn {
+  border-radius: 0;
+  margin-left: -1px;
+}
+
+.btn-group .btn:first-child {
+  border-top-left-radius: var(--radius-md);
+  border-bottom-left-radius: var(--radius-md);
+  margin-left: 0;
+}
+
+.btn-group .btn:last-child {
+  border-top-right-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
+}
+
+/* ============================================
+   基础组件样式 - Input / Textarea / Select
+   ============================================ */
+
+.input,
+.textarea,
+.select {
+  width: 100%;
+  padding: 6px 10px;
+  font-size: var(--font-sm);
+  font-family: inherit;
+  color: var(--color-text);
+  background: var(--color-bg-input);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  outline: none;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.input:hover,
+.textarea:hover,
+.select:hover {
+  border-color: var(--color-border-strong);
+}
+
+.input:focus,
+.textarea:focus,
+.select:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
+}
+
+.input:disabled,
+.textarea:disabled,
+.select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  background: var(--color-bg-hover);
+}
+
+.input[readonly],
+.textarea[readonly] {
+  background: var(--color-bg-hover);
+  color: var(--color-text-2);
+  cursor: default;
+}
+
+.textarea {
+  resize: none;
+  line-height: 1.6;
+}
+
+.select {
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  background-size: 16px;
+  padding-right: 28px;
+}
+
+/* 小尺寸 */
+.input--small,
+.select--small {
+  padding: 4px 10px;
+  padding-right: 28px;
+  height: 28px;
+}
+
+.select--small {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* ============================================
+   基础组件样式 - Segmented (Radio Button Group)
+   ============================================ */
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--color-bg-card);
+}
+
+.segmented input[type="radio"] {
+  display: none;
+}
+
+.segmented label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 12px;
+  font-size: var(--font-sm);
+  color: var(--color-text-2);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  user-select: none;
+  height: 28px;
+}
+
+.segmented label:hover {
+  color: var(--color-text);
+  background: var(--color-bg-hover);
+}
+
+.segmented input[type="radio"]:checked + label {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.segmented--small label {
+  padding: 3px 10px;
+  font-size: var(--font-xs);
+  height: 24px;
+}
+
+/* ============================================
+   基础组件样式 - Tag
+   ============================================ */
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 8px;
+  height: 20px;
+  font-size: var(--font-xs);
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-hover);
+  color: var(--color-text-2);
+  line-height: 1;
+}
+
+.tag--primary {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.tag--success {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.tag--warning {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.tag--danger {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.tag--info {
+  background: var(--color-info-soft);
+  color: var(--color-info);
+}
+
+.tag--small {
+  height: 18px;
+  font-size: 10px;
+  padding: 0 6px;
+}
+
+/* ============================================
+   基础组件样式 - Divider
+   ============================================ */
+
+.divider {
+  border: none;
+  border-top: 1px solid var(--color-border);
+  margin: 12px 0;
+}
+
+.divider-vertical {
+  display: inline-block;
+  width: 1px;
+  height: 16px;
+  background: var(--color-border);
+  margin: 0 6px;
+  vertical-align: middle;
+}
+
+/* ============================================
+   基础组件样式 - Tooltip (纯CSS)
+   ============================================ */
+
+.tooltip {
+  position: relative;
+  display: inline-flex;
+}
+
+.tooltip::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  font-size: var(--font-xs);
+  line-height: 1.5;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.85);
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+  z-index: 1000;
+}
+
+.tooltip:hover::after {
+  opacity: 1;
+}
+
+/* 下方提示 */
+.tooltip--bottom::after {
+  bottom: auto;
+  top: calc(100% + 6px);
+}
+
+/* ============================================
+   基础组件样式 - Icon
+   ============================================ */
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.icon svg {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+
+/* ============================================
+   基础组件样式 - Modal
+   ============================================ */
+
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--color-bg-overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  animation: fadeIn var(--transition-fast);
+}
+
+.modal {
+  background: var(--color-bg-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-modal);
+  min-width: 320px;
+  max-width: 90vw;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: modalIn var(--transition-base);
+}
+
+.modal__header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.modal__title {
+  font-size: var(--font-lg);
+  font-weight: 600;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.modal__close {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--color-text-3);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  transition: all var(--transition-fast);
+}
+
+.modal__close:hover {
+  color: var(--color-text);
+  background: var(--color-bg-hover);
+}
+
+.modal__body {
+  padding: 16px 20px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.modal__footer {
+  padding: 12px 20px;
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ============================================
+   基础组件样式 - Message (Toast)
+   ============================================ */
+
+.message-container {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.message {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: var(--color-bg-card);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  font-size: var(--font-sm);
+  color: var(--color-text);
+  min-width: 180px;
+  max-width: 480px;
+  animation: messageIn 0.25s ease;
+  pointer-events: auto;
+  border-left: 3px solid transparent;
+}
+
+.message--success {
+  border-left-color: var(--color-success);
+}
+
+.message--warning {
+  border-left-color: var(--color-warning);
+}
+
+.message--error {
+  border-left-color: var(--color-danger);
+}
+
+.message--info {
+  border-left-color: var(--color-info);
+}
+
+.message__icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.message--success .message__icon { color: var(--color-success); }
+.message--warning .message__icon { color: var(--color-warning); }
+.message--error .message__icon { color: var(--color-danger); }
+.message--info .message__icon { color: var(--color-info); }
+
+.message__text {
+  flex: 1;
+  line-height: 1.5;
+}
+
+@keyframes messageIn {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes messageOut {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
+/* ============================================
+   基础组件样式 - Form
+   ============================================ */
+
+.form-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.form-item__label {
+  font-size: var(--font-sm);
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+/* ============================================
+   基础组件样式 - Dropdown (简易)
+   ============================================ */
+
+.dropdown {
+  position: relative;
+  display: inline-block;
+}
+
+.dropdown__menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 140px;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  padding: 4px;
+  z-index: 900;
+  animation: dropdownIn 0.15s ease;
+}
+
+.dropdown__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: var(--font-sm);
+  color: var(--color-text);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.dropdown__item:hover {
+  background: var(--color-bg-hover);
+  color: var(--color-primary);
+}
+
+@keyframes dropdownIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

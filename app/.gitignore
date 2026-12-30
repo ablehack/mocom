@@ -1,0 +1,19 @@
+.task
+bin
+frontend/dist
+frontend/node_modules
+# Compiled binaries (go build ./ produces the module-named binary here)
+/mocom
+build/linux/appimage/build
+build/windows/nsis/MicrosoftEdgeWebview2Setup.exe
+# Mobile generated (per-machine; overlays hold absolute paths)
+build/ios/xcode/
+build/android/overlay.json
+build/android/gen/
+# Android Gradle 构建产物
+build/android/.gradle/
+build/android/build/
+build/android/app/build/
+build/android/app/src/main/jniLibs/
+# Linux generated desktop entry
+build/linux/mocom.desktop

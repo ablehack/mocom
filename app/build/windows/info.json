@@ -1,0 +1,15 @@
+{
+	"fixed": {
+		"file_version": "0.1.0"
+	},
+	"info": {
+		"0000": {
+			"ProductVersion": "0.1.0",
+			"CompanyName": "BHD",
+			"FileDescription": "串口 / WebSocket / TCP / UDP 调试工具",
+			"LegalCopyright": "© 2026, BHD",
+			"ProductName": "mocom",
+			"Comments": "This is a comment"
+		}
+	}
+}

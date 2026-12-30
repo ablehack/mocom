@@ -1,0 +1,268 @@
+#!/usr/bin/env bash
+# @public — 一键发布到 GitHub（Pages 站点 + Release 客户端产物）
+#
+# 用法:
+#   ./@public              发布当前版本（版本号取自 landing/src/config.js 的 site.version）
+#   ./@public v0.1.0       指定 release tag
+#   ./@public --pages      只推送并触发 GitHub Pages 部署
+#   ./@public --release    只触发 Release 工作流（需要对应 tag）
+#   ./@public --status     查看 Pages / Release / 工作流状态
+#   ./@public -h           帮助
+#
+# 依赖: git、gh（已用 `gh auth login` 登录，且具备 repo、workflow 权限）
+# 兼容 bash 3.2（macOS 系统 bash）
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+cd "$ROOT"
+
+# ---- 颜色 ----
+if [ -t 1 ]; then
+  C_RED=$'\e[31m'; C_GRN=$'\e[32m'; C_YLW=$'\e[33m'
+  C_BLU=$'\e[34m'; C_RST=$'\e[0m'
+else
+  C_RED=''; C_GRN=''; C_YLW=''; C_BLU=''; C_RST=''
+fi
+log()  { printf "${C_BLU}[public]${C_RST} %s\n" "$*"; }
+ok()   { printf "${C_GRN}[ok]${C_RST}     %s\n" "$*"; }
+warn() { printf "${C_YLW}[warn]${C_RST}   %s\n" "$*" >&2; }
+err()  { printf "${C_RED}[err]${C_RST}    %s\n" "$*" >&2; }
+
+usage() {
+  sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+need_tool() {
+  command -v "$1" >/dev/null 2>&1 || { err "未找到 $1，请先安装"; exit 1; }
+}
+
+need_tool git
+need_tool gh
+
+# ---- 仓库信息 ----
+REMOTE_URL="$(git remote get-url origin 2>/dev/null || true)"
+if [ -z "$REMOTE_URL" ]; then
+  err "没有 origin 远程仓库，请先 git remote add origin <url>"
+  exit 1
+fi
+# 从 https://github.com/owner/repo.git 或 git@github.com:owner/repo.git 解析
+SLUG="$(printf '%s' "$REMOTE_URL" | sed -E 's#^git@github.com:##; s#^https?://github.com/##; s#\.git$##; s#/$##')"
+OWNER="${SLUG%%/*}"
+REPO="${SLUG#*/}"
+HOST_URL="https://github.com/${SLUG}"
+PAGES_URL="https://${OWNER}.github.io/${REPO}/"
+WEB_URL="${PAGES_URL}web/"
+
+BRANCH="$(git rev-parse --abbrev-ref HEAD)"
+if [ "$BRANCH" = "HEAD" ]; then
+  err "当前处于游离 HEAD，请先切回分支"
+  exit 1
+fi
+
+# 版本号：landing/src/config.js 中的 site.version（如 v0.1.0）
+VERSION="$(sed -n "s/^ *version: *'\(v[0-9.]*\)'.*/\1/p" landing/src/config.js 2>/dev/null | head -1 || true)"
+[ -z "$VERSION" ] && VERSION="v0.0.0"
+
+log "仓库: ${SLUG}"
+log "分支: ${BRANCH}"
+log "版本: ${VERSION}"
+
+# ---- 参数 ----
+MODE="all"
+TAG=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --pages)   MODE="pages"; shift ;;
+    --release) MODE="release"; shift ;;
+    --status)  MODE="status"; shift ;;
+    -h|--help) usage; exit 0 ;;
+    -*)        err "未知选项: $1"; usage; exit 1 ;;
+    *)         TAG="${1#v}"; TAG="v${TAG}"; shift ;;
+  esac
+done
+[ -z "$TAG" ] && TAG="$VERSION"
+
+# ---- gh 登录检查 ----
+gh auth status >/dev/null 2>&1 || {
+  err "gh 未登录。请先执行: gh auth login"
+  exit 1
+}
+
+# ---- 合并本地与远端历史（只在远端存在时做） ----
+remote_has_branch() {
+  [ -n "$(git ls-remote --heads origin "$BRANCH" 2>/dev/null)" ]
+}
+
+# 如果远端已有提交而我们本地没有（例如在 GitHub 网页上直接改过文件），
+# 先 rebase 到远端之上，避免 push 被拒绝。
+sync_with_remote() {
+  remote_has_branch || return 0
+  git fetch --quiet origin "$BRANCH" || { warn "git fetch 失败，跳过同步"; return 0; }
+  local remote_ref="origin/${BRANCH}"
+  if git merge-base --is-ancestor "$remote_ref" HEAD 2>/dev/null; then
+    return 0   # 本地已包含远端
+  fi
+  if git merge-base --is-ancestor HEAD "$remote_ref" 2>/dev/null; then
+    log "远端领先于本地，快进到 ${remote_ref}"
+    git merge --ff-only "$remote_ref"
+    return 0
+  fi
+  # 两边分叉：尝试 rebase
+  log "本地与远端分叉，执行 git rebase ${remote_ref}"
+  if ! git rebase "$remote_ref"; then
+    git rebase --abort 2>/dev/null || true
+    err "rebase 冲突，请手动解决后再运行"
+    exit 1
+  fi
+}
+
+# ---- 推送当前分支 ----
+push_branch() {
+  if [ -n "$(git status --porcelain)" ]; then
+    warn "存在未提交改动，将其提交为 chore: 发布前同步"
+    git add -A
+    git -c core.hooksPath=/dev/null commit -q -m "chore: 发布前同步" 2>/dev/null || true
+  fi
+  sync_with_remote
+  log "推送 ${BRANCH} -> origin"
+  git push -u origin "$BRANCH"
+  ok "已推送"
+}
+
+# ---- 触发并等待工作流 ----
+# $1 = workflow 文件名（如 pages.yml），$2 = 分支/标签 ref，$3 = 可选输入 "key=value"
+# gh workflow run 不会回显 run id（或只回显链接），因此触发后按 workflow+ref 取最新一次。
+trigger_workflow() {
+  local wf="$1" ref="$2" input="${3:-}"
+  local before_id after_id
+  before_id="$(gh run list --workflow "$wf" --limit 1 --json databaseId --jq '.[0].databaseId // 0' 2>/dev/null || echo 0)"
+  if [ -n "$input" ]; then
+    gh workflow run "$wf" --ref "$ref" -f "$input" >/dev/null
+  else
+    gh workflow run "$wf" --ref "$ref" >/dev/null
+  fi
+  # 轮询等待新运行出现（最多 60 秒）
+  local i=0
+  while [ "$i" -lt 30 ]; do
+    after_id="$(gh run list --workflow "$wf" --limit 1 --json databaseId --jq '.[0].databaseId // 0' 2>/dev/null || echo 0)"
+    if [ -n "$after_id" ] && [ "$after_id" != "$before_id" ]; then
+      printf '%s' "$after_id"
+      return 0
+    fi
+    sleep 2
+    i=$((i + 1))
+  done
+  return 1
+}
+
+watch_run() {
+  local id="$1"
+  [ -z "$id" ] && { warn "未能获取工作流运行 ID，请到 ${HOST_URL}/actions 查看"; return 1; }
+  log "等待工作流运行 #${id} ..."
+  gh run watch "$id" --exit-status >/dev/null 2>&1 || {
+    err "工作流运行 #${id} 失败：${HOST_URL}/actions/runs/${id}"
+    gh run view "$id" --log-failed 2>/dev/null | tail -40 || true
+    return 1
+  }
+  ok "工作流运行 #${id} 成功"
+}
+
+# ---- Pages ----
+ensure_pages_enabled() {
+  if ! gh api "repos/${SLUG}/pages" >/dev/null 2>&1; then
+    log "开启 GitHub Pages（Source: GitHub Actions）..."
+    gh api -X POST "repos/${SLUG}/pages" -f build_type=workflow >/dev/null 2>&1 \
+      && ok "已开启 Pages" \
+      || warn "自动开启 Pages 失败，请到 ${HOST_URL}/settings/pages 把 Source 设为 GitHub Actions"
+  fi
+}
+
+publish_pages() {
+  ensure_pages_enabled
+  # 推送 main 时 pages.yml 会自动触发；等待这次 push 产生的运行出现，没有才手动 dispatch
+  local head id="" i=0
+  head="$(git rev-parse HEAD)"
+  while [ "$i" -lt 15 ]; do
+    id="$(gh run list --workflow pages.yml --branch "$BRANCH" --limit 10 \
+          --json databaseId,headSha,event \
+          --jq "map(select(.headSha == \"${head}\" and .event == \"push\")) | .[0].databaseId // empty" 2>/dev/null || true)"
+    [ -n "$id" ] && break
+    sleep 2
+    i=$((i + 1))
+  done
+  if [ -n "$id" ]; then
+    log "复用推送触发的 Pages 运行 #${id}"
+  else
+    log "触发 GitHub Pages 部署"
+    id="$(trigger_workflow "pages.yml" "$BRANCH" || true)"
+  fi
+  watch_run "$id" || return 1
+  ok "落地页: ${PAGES_URL}"
+  ok "网页版: ${WEB_URL}"
+}
+
+# ---- Release ----
+publish_release() {
+  local tag="$1"
+  local head remote_tag_sha=""
+  head="$(git rev-parse HEAD)"
+  if ! git rev-parse -q --verify "refs/tags/${tag}" >/dev/null 2>&1; then
+    log "创建 tag ${tag}"
+    git tag -a "$tag" -m "mocom ${tag}"
+  fi
+  # 远端 tag 存在且指向旧提交（例如改写过历史）时强制更新；否则只在缺失时推送
+  remote_tag_sha="$(git ls-remote --tags origin "refs/tags/${tag}^{}" 2>/dev/null | cut -f1)"
+  [ -z "$remote_tag_sha" ] && remote_tag_sha="$(git ls-remote --tags origin "refs/tags/${tag}" 2>/dev/null | cut -f1)"
+  local local_tag_sha
+  local_tag_sha="$(git rev-parse "${tag}^{}")"
+  if [ -z "$remote_tag_sha" ]; then
+    log "推送 tag ${tag}"
+    git push origin "refs/tags/${tag}"
+  elif [ "$remote_tag_sha" != "$local_tag_sha" ]; then
+    log "远端 tag ${tag} 指向旧提交 ${remote_tag_sha:0:7}，更新为 ${local_tag_sha:0:7}"
+    git push --force origin "refs/tags/${tag}"
+  else
+    log "远端 tag ${tag} 已指向当前提交"
+  fi
+  # 推送 tag 会自动触发 release.yml；等待运行出现
+  local id="" i=0 after
+  while [ "$i" -lt 15 ]; do
+    after="$(gh run list --workflow release.yml --limit 10 --json databaseId,headBranch,headSha --jq "map(select(.headBranch == \"${tag}\" and .headSha == \"${local_tag_sha}\")) | .[0].databaseId // empty" 2>/dev/null || true)"
+    if [ -n "$after" ]; then id="$after"; break; fi
+    sleep 2
+    i=$((i + 1))
+  done
+  if [ -z "$id" ]; then
+    log "未发现 tag 触发的运行，手动触发 Release 工作流"
+    id="$(trigger_workflow "release.yml" "$tag" "tag=${tag}" || true)"
+  fi
+  [ -z "$id" ] && { warn "未找到 Release 工作流运行，请到 ${HOST_URL}/actions 手动查看"; return 1; }
+  log "等待 Release 构建（${tag}），大约需要 20~30 分钟 ..."
+  watch_run "$id" || return 1
+  ok "Release 已发布: ${HOST_URL}/releases/tag/${tag}"
+  ok "下载页: ${HOST_URL}/releases/latest"
+}
+
+# ---- 状态 ----
+show_status() {
+  log "Pages"
+  gh api "repos/${SLUG}/pages" --jq '"  source=\(.build_type) url=\(.html_url)"' 2>/dev/null || warn "  尚未开启 Pages"
+  log "最近工作流"
+  gh run list --limit 6 2>/dev/null || true
+  log "最近 Release"
+  gh release list --limit 3 2>/dev/null || true
+}
+
+case "$MODE" in
+  status)  show_status ;;
+  pages)   push_branch; publish_pages ;;
+  release) push_branch; publish_release "$TAG" ;;
+  all)
+    push_branch
+    publish_pages || warn "Pages 部署未成功，继续尝试 Release"
+    publish_release "$TAG" || warn "Release 未完成"
+    ;;
+esac
+
+echo ""
+ok "完成。"

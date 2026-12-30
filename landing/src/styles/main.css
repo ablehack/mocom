@@ -1,0 +1,433 @@
+/* ============================================
+   mocom landing — 全局设计变量与基础样式
+   ============================================ */
+
+:root {
+  /* 背景层次 */
+  --bg: #050912;
+  --bg-soft: #080e1b;
+  --panel: #0b1425;
+  --panel-2: #0f1a2f;
+  --panel-3: #14223c;
+
+  /* 描边 */
+  --line: rgba(148, 163, 184, 0.14);
+  --line-2: rgba(148, 163, 184, 0.26);
+  --line-blue: rgba(91, 149, 255, 0.4);
+
+  /* 文字 */
+  --text: #f3f7fd;
+  --text-2: #a9b8cf;
+  --text-3: #71839e;
+
+  /* 品牌与语义色 */
+  --blue: #5b95ff;
+  --blue-2: #3b82f6;
+  --blue-deep: #2563eb;
+  --cyan: #4cd8f5;
+  --green: #3ddc97;
+  --amber: #f6b73c;
+  --violet: #a78bfa;
+  --pink: #f472b6;
+  --red: #fb7185;
+
+  /* 圆角 */
+  --radius-sm: 10px;
+  --radius: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+
+  /* 字体 */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'SF Mono', ui-monospace, 'JetBrains Mono', 'Cascadia Code', Menlo, Monaco, Consolas,
+    'Liberation Mono', monospace;
+
+  /* 布局 */
+  --container: 1200px;
+  --header-h: 72px;
+
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--header-h) + 16px);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+dl,
+dd,
+ul,
+ol {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img,
+svg {
+  display: block;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+::selection {
+  background: rgba(91, 149, 255, 0.38);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* 滚动条（桌面端） */
+@media (pointer: fine) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.24);
+    border-radius: 999px;
+    border: 2px solid var(--bg);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(148, 163, 184, 0.4);
+  }
+}
+
+/* ============================================
+   布局工具
+   ============================================ */
+
+.container {
+  width: min(100% - 48px, var(--container));
+  margin-inline: auto;
+}
+
+.section {
+  position: relative;
+  padding: 116px 0;
+}
+
+.section-head {
+  max-width: 740px;
+  margin-bottom: 56px;
+}
+
+.section-head.is-center {
+  margin-inline: auto;
+  text-align: center;
+}
+
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--blue);
+}
+
+.kicker-index {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(91, 149, 255, 0.32);
+  background: rgba(91, 149, 255, 0.1);
+  color: #9ec2ff;
+  letter-spacing: 0.06em;
+}
+
+.is-center .kicker {
+  justify-content: center;
+}
+
+.section-title {
+  font-size: clamp(30px, 4vw, 46px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--text);
+  text-wrap: balance;
+}
+
+.section-sub {
+  margin-top: 18px;
+  font-size: clamp(15px, 1.4vw, 17px);
+  line-height: 1.85;
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+
+.grad {
+  background: linear-gradient(100deg, #8eb9ff 0%, #5b95ff 38%, #4cd8f5 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+/* ============================================
+   按钮
+   ============================================ */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: 46px;
+  padding: 0 22px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 0.25s ease,
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease,
+    filter 0.25s ease;
+}
+
+.btn-sm {
+  height: 38px;
+  padding: 0 16px;
+  font-size: 13.5px;
+}
+
+.btn-lg {
+  height: 54px;
+  padding: 0 28px;
+  font-size: 16px;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.btn-primary {
+  color: #fff;
+  background: linear-gradient(180deg, #5593ff 0%, #2f6ff0 100%);
+  box-shadow:
+    0 12px 30px -12px rgba(59, 130, 246, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.07);
+  box-shadow:
+    0 18px 38px -14px rgba(59, 130, 246, 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+}
+
+.btn-secondary {
+  color: var(--text);
+  background: rgba(148, 163, 184, 0.08);
+  border-color: rgba(148, 163, 184, 0.24);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.btn-secondary:hover {
+  transform: translateY(-2px);
+  background: rgba(148, 163, 184, 0.15);
+  border-color: rgba(148, 163, 184, 0.4);
+}
+
+.btn-ghost {
+  color: var(--text-2);
+  background: transparent;
+}
+
+.btn-ghost:hover {
+  color: var(--text);
+  background: rgba(148, 163, 184, 0.1);
+}
+
+/* ============================================
+   标签 / 徽章
+   ============================================ */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: rgba(148, 163, 184, 0.06);
+  font-size: 12.5px;
+  line-height: 1;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.chip--mono {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+}
+
+/* ============================================
+   协议色
+   ============================================ */
+
+.tone-blue {
+  --tone: var(--blue);
+  --tone-soft: rgba(91, 149, 255, 0.13);
+  --tone-line: rgba(91, 149, 255, 0.34);
+}
+.tone-amber {
+  --tone: var(--amber);
+  --tone-soft: rgba(246, 183, 60, 0.13);
+  --tone-line: rgba(246, 183, 60, 0.34);
+}
+.tone-violet {
+  --tone: var(--violet);
+  --tone-soft: rgba(167, 139, 250, 0.13);
+  --tone-line: rgba(167, 139, 250, 0.34);
+}
+.tone-green {
+  --tone: var(--green);
+  --tone-soft: rgba(61, 220, 151, 0.12);
+  --tone-line: rgba(61, 220, 151, 0.32);
+}
+.tone-cyan {
+  --tone: var(--cyan);
+  --tone-soft: rgba(76, 216, 245, 0.12);
+  --tone-line: rgba(76, 216, 245, 0.32);
+}
+
+/* ============================================
+   滚动进入动画
+   ============================================ */
+
+.reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 0.75s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.75s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* ============================================
+   响应式
+   ============================================ */
+
+@media (max-width: 900px) {
+  .section {
+    padding: 88px 0;
+  }
+  .section-head {
+    margin-bottom: 40px;
+  }
+}
+
+@media (max-width: 560px) {
+  .container {
+    width: min(100% - 32px, var(--container));
+  }
+  .section {
+    padding: 72px 0;
+  }
+  .section-head {
+    margin-bottom: 32px;
+  }
+  .btn-lg {
+    height: 50px;
+    padding: 0 22px;
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}

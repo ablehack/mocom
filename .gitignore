@@ -1,0 +1,17 @@
+# OS / editor
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea
+*.sw?
+
+# Node
+node_modules/
+dist/
+
+# Go / Wails 本地产物（客户端 bin/ 与前端 dist 已在 app/.gitignore 中忽略）
+app/bin/
+
+# 本地环境变量覆盖（VITE_*）
+.env.local
+.env.*.local

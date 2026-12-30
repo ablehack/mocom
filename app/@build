@@ -1,0 +1,398 @@
+#!/usr/bin/env bash
+# @build — 多平台打包脚本（Wails v3）
+# 兼容 bash 3.2（macOS 系统 bash）
+# 用法: ./@build [选项] <目标...>
+#   目标: platform[:arch] | desktop | mobile | all
+#   平台: windows darwin linux android ios
+#   选项:
+#     -c / --clean     清空 bin/ 和 frontend/dist/ 后再构建
+#     -f / --force     强制重新构建所有任务（绕过 task 增量缓存）
+#     --icons          构建前生成图标（common:generate:icons 任务）
+#     --fail-fast      首败即停
+#     --list           列出支持的目标
+#     --help           显示帮助
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+BIN_DIR="$ROOT/bin"
+DIST_DIR="$BIN_DIR/dist"
+APP_NAME="mocom"
+
+# ---- 颜色 ----
+if [ -t 1 ]; then
+  C_RED=$'\e[31m'; C_GRN=$'\e[32m'; C_YLW=$'\e[33m'
+  C_BLU=$'\e[34m'; C_RST=$'\e[0m'
+else
+  C_RED=''; C_GRN=''; C_YLW=''; C_BLU=''; C_RST=''
+fi
+
+log()  { printf "${C_BLU}[build]${C_RST} %s\n" "$*"; }
+ok()   { printf "${C_GRN}[ok]${C_RST}    %s\n" "$*"; }
+warn() { printf "${C_YLW}[warn]${C_RST}  %s\n" "$*" >&2; }
+err()  { printf "${C_RED}[err]${C_RST}   %s\n" "$*" >&2; }
+
+# 使用 wails3 自带的 task，避免额外安装 go-task。
+# 注意：wails3 task 的强制重建 flag 是 -f（不支持 --force）。
+task() { wails3 task "$@"; }
+
+# ---- 选项 ----
+CLEAN=0
+FORCE=0
+ICONS=0
+FAIL_FAST=0
+TARGETS=()
+
+# task 额外参数（构建时拼接）
+TASK_FLAGS=()
+
+usage() {
+  cat <<EOF
+用法: $0 [选项] <目标...>
+
+目标:
+  platform[:arch]    指定平台和架构，如 windows:amd64 darwin:arm64 android:arm64
+  desktop            桌面平台（windows + darwin + linux）
+  mobile             移动平台（android + ios）
+  all                全部平台
+
+支持的平台与默认架构:
+  windows    amd64 + arm64
+  darwin     本机架构 (amd64 / arm64)
+  linux      amd64
+  android    arm64 + x86_64
+  ios        device
+
+选项:
+  -c, --clean        清空 bin/ 和 frontend/dist/ 后再构建
+  -f, --force        强制重新构建所有任务（绕过 task 增量缓存）
+      --icons        构建前生成图标
+      --fail-fast    首个失败即停止
+      --list         列出所有支持的目标
+      --help         显示本帮助
+EOF
+}
+
+list_targets() {
+  cat <<EOF
+支持的目标:
+
+  windows:amd64      Windows x86_64
+  windows:arm64      Windows ARM64
+  darwin:amd64       macOS Intel
+  darwin:arm64       macOS Apple Silicon
+  darwin:universal   macOS Universal (amd64+arm64)
+  linux:amd64        Linux x86_64
+  linux:arm64        Linux ARM64
+  android:arm64      Android arm64-v8a
+  android:x86_64     Android x86_64
+  ios:device         iOS 真机
+  ios:simulator      iOS 模拟器
+
+别名:
+  desktop            windows:amd64 + windows:arm64 + darwin + linux:amd64
+  mobile             android:arm64 + android:x86_64 + ios:device
+  all                全部平台
+EOF
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -c|--clean)    CLEAN=1; shift ;;
+    -f|--force)    FORCE=1; shift ;;
+    --icons)       ICONS=1; shift ;;
+    --fail-fast)   FAIL_FAST=1; shift ;;
+    --list)        list_targets; exit 0 ;;
+    --help|-h)     usage; exit 0 ;;
+    --)            shift; TARGETS+=("$@"); break ;;
+    -*)            err "未知选项: $1"; usage; exit 1 ;;
+    *)             TARGETS+=("$1"); shift ;;
+  esac
+done
+
+# 组装 task 公共参数
+[ "$FORCE" -eq 1 ] && TASK_FLAGS+=("-f")
+
+if [ ${#TARGETS[@]} -eq 0 ]; then
+  err "请指定至少一个构建目标"
+  usage
+  exit 1
+fi
+
+# ---- 展开别名 ----
+# bash 3.2 + set -u 兼容：先把原始 TARGETS 展开成字符串（换行分隔），
+# 再逐行处理，避免空数组 "${arr[@]}" 报 unbound variable。
+_raw_targets=""
+for _t in "${TARGETS[@]}"; do
+  _raw_targets="$_raw_targets$_t"$'\n'
+done
+
+_expanded=""
+while IFS= read -r _t; do
+  [ -z "$_t" ] && continue
+  case "$_t" in
+    desktop)
+      _expanded="$_expanded"$'windows:amd64\nwindows:arm64\ndarwin\nlinux:amd64\n' ;;
+    mobile)
+      _expanded="$_expanded"$'android:arm64\nandroid:x86_64\nios:device\n' ;;
+    all)
+      _expanded="$_expanded"$'windows:amd64\nwindows:arm64\ndarwin\nlinux:amd64\nandroid:arm64\nandroid:x86_64\nios:device\n' ;;
+    *)
+      _expanded="$_expanded$_t"$'\n' ;;
+  esac
+done <<< "$_raw_targets"
+
+# ---- 去重 ----
+_deduped="$(printf '%s' "$_expanded" | awk 'NF && !seen[$0]++')"
+
+# 重建 TARGETS 数组
+TARGETS=()
+while IFS= read -r _t; do
+  [ -n "$_t" ] && TARGETS+=("$_t")
+done <<< "$_deduped"
+
+unset _raw_targets _expanded _deduped _t
+
+log "目标: ${TARGETS[*]}"
+log "输出: $DIST_DIR"
+
+# ---- 清空 ----
+if [ "$CLEAN" -eq 1 ]; then
+  log "清空 bin/ ..."
+  rm -rf "$BIN_DIR"
+  log "清空 frontend/dist/ ..."
+  rm -rf "$ROOT/frontend/dist"
+  # 清理 Go 构建缓存中与本项目相关的部分，确保 embed 资源重新嵌入
+  if command -v go >/dev/null 2>&1; then
+    log "清理 Go 构建缓存 ..."
+    (cd "$ROOT" && go clean -cache 2>/dev/null || true)
+  fi
+fi
+mkdir -p "$DIST_DIR"
+
+# ---- 图标 ----
+if [ "$ICONS" -eq 1 ]; then
+  log "生成图标..."
+  (cd "$ROOT" && task ${TASK_FLAGS[@]+"${TASK_FLAGS[@]}"} common:generate:icons 2>/dev/null || warn "图标生成失败（可能不是所有工具都可用）")
+fi
+
+# ---- 构建结果统计 ----
+SUCCESS=()
+FAILED=()
+
+# 将产物移动到 dist 并重命名
+move_to_dist() {
+  local platform="$1" arch="$2" src="$3" dst_name="$4"
+  if [ ! -e "$src" ]; then
+    warn "未找到产物: $src"
+    return 1
+  fi
+  local dst="$DIST_DIR/$dst_name"
+  rm -rf "$dst"
+  mv "$src" "$dst"
+  ok "$dst_name"
+  return 0
+}
+
+# ---- 构建函数 ----
+build_windows() {
+  local arch="$1"
+  log "构建 windows:$arch ..."
+  if (cd "$ROOT" && GOOS=windows task ${TASK_FLAGS[@]+"${TASK_FLAGS[@]}"} build ARCH="$arch" DEV=false); then
+    local exe="$BIN_DIR/$APP_NAME.exe"
+    move_to_dist "windows" "$arch" "$exe" "${APP_NAME}-windows-${arch}.exe"
+    return $?
+  fi
+  return 1
+}
+
+build_darwin() {
+  local arch="${1:-native}"
+  log "构建 darwin:$arch ..."
+  # 注意：darwin 使用 task package 生成 .app bundle
+  # task build 只生成二进制，不生成 .app
+  # 组装 task 参数（arch=native 时不传 ARCH，让 task 使用本机架构）
+  local _task_args=()
+  if [ ${#TASK_FLAGS[@]} -gt 0 ]; then
+    _task_args=("${TASK_FLAGS[@]}")
+  fi
+  _task_args+=("package")
+  [ "$arch" != "native" ] && _task_args+=("ARCH=$arch")
+  _task_args+=("DEV=false")
+  if (cd "$ROOT" && GOOS=darwin task "${_task_args[@]}"); then
+    # 查找 .app（可能在 bin/ 下，也可能 task 输出到别处）
+    local app=""
+    for candidate in \
+      "$BIN_DIR/${APP_NAME}.app" \
+      "$BIN_DIR/build/${APP_NAME}.app" \
+      "$BIN_DIR/darwin/${APP_NAME}.app"; do
+      if [ -d "$candidate" ]; then
+        app="$candidate"
+        break
+      fi
+    done
+    if [ -z "$app" ]; then
+      # 尝试通配查找
+      app="$(find "$BIN_DIR" -maxdepth 2 -name "*.app" -type d 2>/dev/null | grep -v '.dev.app' | head -1)"
+    fi
+    if [ -z "$app" ]; then
+      # 再试一次，包括 dev.app
+      app="$(find "$BIN_DIR" -maxdepth 2 -name "*.app" -type d 2>/dev/null | head -1)"
+    fi
+    if [ -n "$app" ] && [ -d "$app" ]; then
+      local out_arch="$arch"
+      [ "$out_arch" = "native" ] && out_arch="$(uname -m | sed 's/x86_64/amd64/')"
+      move_to_dist "darwin" "$out_arch" "$app" "${APP_NAME}-darwin-${out_arch}.app"
+      return 0
+    fi
+    warn "未找到 darwin .app 产物"
+    return 1
+  fi
+  return 1
+}
+
+build_linux() {
+  local arch="$1"
+  log "构建 linux:$arch ..."
+  if (cd "$ROOT" && GOOS=linux task ${TASK_FLAGS[@]+"${TASK_FLAGS[@]}"} build ARCH="$arch" DEV=false); then
+    local bin="$BIN_DIR/$APP_NAME"
+    move_to_dist "linux" "$arch" "$bin" "${APP_NAME}-linux-${arch}"
+    return $?
+  fi
+  return 1
+}
+
+build_android() {
+  local arch="$1"
+  log "构建 android:$arch ..."
+  # android 使用 package 任务产出 APK
+  if (cd "$ROOT" && task ${TASK_FLAGS[@]+"${TASK_FLAGS[@]}"} android:package ARCH="$arch" 2>&1); then
+    # android:package 会把 release APK 复制到 bin/<APP_NAME>.apk
+    local apk="$BIN_DIR/${APP_NAME}.apk"
+    if [ -n "$apk" ] && [ -f "$apk" ]; then
+      # 映射 arch → abi 后缀
+      local abi=""
+      case "$arch" in
+        arm64)  abi="arm64-v8a" ;;
+        arm)    abi="armeabi-v7a" ;;
+        x86_64|amd64) abi="x86_64" ;;
+        x86|386) abi="x86" ;;
+        *)      abi="$arch" ;;
+      esac
+      move_to_dist "android" "$arch" "$apk" "${APP_NAME}-android-${abi}.apk"
+      return 0
+    fi
+    warn "未找到 android APK 产物"
+    return 1
+  fi
+  return 1
+}
+
+build_ios() {
+  local kind="$1"  # device / simulator
+  log "构建 ios:$kind ..."
+
+  # 真机直接用 package:ipa（会同时产出 .app 与 .ipa）；模拟器只打 .app
+  local _task="package"
+  [ "$kind" = "device" ] && _task="package:ipa"
+
+  if (cd "$ROOT" && task ${TASK_FLAGS[@]+"${TASK_FLAGS[@]}"} "ios:${_task}" IOS_PLATFORM="$kind" 2>&1); then
+    local app="$BIN_DIR/${APP_NAME}.app"
+    if [ -d "$app" ]; then
+      move_to_dist "ios" "$kind" "$app" "${APP_NAME}-ios-${kind}.app"
+      if [ "$kind" = "device" ]; then
+        local ipa="$BIN_DIR/${APP_NAME}.ipa"
+        [ -f "$ipa" ] && move_to_dist "ios" "$kind" "$ipa" "${APP_NAME}-ios-${kind}.ipa"
+      fi
+      return 0
+    fi
+    warn "未找到 iOS .app 产物"
+    return 1
+  fi
+  return 1
+}
+
+# ---- 主循环 ----
+if [ ${#TARGETS[@]} -eq 0 ]; then
+  err "没有有效的构建目标"
+  exit 1
+fi
+for target in "${TARGETS[@]}"; do
+  platform="${target%%:*}"
+  arch="${target#*:}"
+  [ "$arch" = "$target" ] && arch=""
+
+  result=0
+  case "$platform" in
+    windows)
+      if [ -z "$arch" ]; then
+        build_windows "amd64" || result=1
+        [ "$FAIL_FAST" -eq 1 ] && [ "$result" -eq 1 ] && break
+        build_windows "arm64" || result=1
+      else
+        build_windows "$arch" || result=1
+      fi
+      ;;
+    darwin)
+      if [ -z "$arch" ]; then
+        build_darwin "native" || result=1
+      else
+        build_darwin "$arch" || result=1
+      fi
+      ;;
+    linux)
+      if [ -z "$arch" ]; then
+        build_linux "amd64" || result=1
+      else
+        build_linux "$arch" || result=1
+      fi
+      ;;
+    android)
+      if [ -z "$arch" ]; then
+        build_android "arm64" || result=1
+        [ "$FAIL_FAST" -eq 1 ] && [ "$result" -eq 1 ] && break
+        build_android "x86_64" || result=1
+      elif [ "$arch" = "all" ]; then
+        for a in arm64 x86_64; do
+          build_android "$a" || result=1
+          [ "$FAIL_FAST" -eq 1 ] && [ "$result" -eq 1 ] && break 2
+        done
+      else
+        build_android "$arch" || result=1
+      fi
+      ;;
+    ios)
+      if [ -z "$arch" ]; then
+        build_ios "device" || result=1
+      else
+        build_ios "$arch" || result=1
+      fi
+      ;;
+    *)
+      warn "未知平台: $platform"
+      result=1
+      ;;
+  esac
+
+  if [ "$result" -eq 0 ]; then
+    SUCCESS+=("$target")
+  else
+    FAILED+=("$target")
+  fi
+
+  [ "$FAIL_FAST" -eq 1 ] && [ ${#FAILED[@]} -gt 0 ] && break
+done
+
+# ---- 总结 ----
+echo ""
+log "=== 构建完成 ==="
+if [ ${#SUCCESS[@]} -gt 0 ]; then
+  ok "成功 (${#SUCCESS[@]}): ${SUCCESS[*]}"
+fi
+if [ ${#FAILED[@]} -gt 0 ]; then
+  err "失败 (${#FAILED[@]}): ${FAILED[*]}"
+fi
+
+log "产物目录: $DIST_DIR"
+ls -lh "$DIST_DIR" 2>/dev/null | tail -n +2
+
+exit $([ ${#FAILED[@]} -gt 0 ] && echo 1 || echo 0)
