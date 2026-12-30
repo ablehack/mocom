@@ -28,7 +28,7 @@ env:
 jobs:
   windows:
     name: Windows (amd64 + arm64)
-    runs-on: macos-latest
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
 
@@ -59,7 +59,8 @@ jobs:
 
   macos:
     name: macOS (arm64)
-    runs-on: macos-latest
+    # 固定镜像版本，避免 macos-latest 漂移；macos-15 为 arm64 且容量相对充足
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
 
@@ -83,8 +84,15 @@ jobs:
       - name: Zip .app bundle (ditto keeps bundle structure and symlinks)
         working-directory: app/bin/dist
         run: |
-          ditto -c -k --norsrc --keepParent mocom-darwin.app mocom-darwin-arm64.zip
-          rm -rf mocom-darwin.app
+          # @build darwin 的产物名与主机架构相关，这里按实际文件名（而不是固定名字）压缩
+          for app in mocom-darwin-*.app; do
+            [ -d "$app" ] || continue
+            arch="${app#mocom-darwin-}"
+            arch="${arch%.app}"
+            ditto -c -k --norsrc --keepParent "$app" "mocom-darwin-${arch}.zip"
+            rm -rf "$app"
+          done
+          ls -lh mocom-darwin-*.zip
 
       - uses: actions/upload-artifact@v7
         with:
@@ -136,7 +144,8 @@ jobs:
 
   ios:
     name: iOS (device, ad-hoc)
-    runs-on: macos-latest
+    # 固定镜像版本，避免 macos-latest 漂移；macos-15 为 arm64 且容量相对充足
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
 
